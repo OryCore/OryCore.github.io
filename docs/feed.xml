@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>Docs · Orkun Yiğit Cengiz</title>
+<link>https://orydev.com/docs/</link>
+<description>Projects, research and journal entries by Orkun Yiğit Cengiz.</description>
+<atom:link href="https://orydev.com/docs/feed.xml" rel="self" type="application/rss+xml" />
+<item><title>Annotated Surrogate Retrieval for Polish Statutory Law</title><link>https://orydev.com/docs/asrpsl/</link><guid>https://orydev.com/docs/asrpsl/</guid><pubDate>Tue, 01 Sep 2026 00:00:00 GMT</pubDate><category>Research</category><description>Three retrieval designs for Polish statutory law built on document surrogates, evaluated against fourteen baselines and four controls on 300 Polish bar exam questions over 82,508 articles.</description></item>
+<item><title>Mootify</title><link>https://orydev.com/docs/mootify/</link><guid>https://orydev.com/docs/mootify/</guid><pubDate>Thu, 21 Mar 2024 00:00:00 GMT</pubDate><category>Projects</category><description>A wearable messenger for couples. An ESP32-C3 watch with a 1.47-inch LCD, connected over BLE to an Ionic React app, that shows emoji feelings and short messages from your partner on your wrist.</description></item>
+<item><title>Neurex AI</title><link>https://orydev.com/docs/neurex/</link><guid>https://orydev.com/docs/neurex/</guid><pubDate>Sun, 01 Jan 2023 00:00:00 GMT</pubDate><category>Projects</category><description>A five-stage math pipeline that reads price as a noisy signal instead of a prediction problem.</description></item>
+<item><title>Coaxial Aerial Vehicle</title><link>https://orydev.com/docs/aerodta/</link><guid>https://orydev.com/docs/aerodta/</guid><pubDate>Mon, 01 Mar 2021 00:00:00 GMT</pubDate><category>Projects</category><description>A fully autonomous coaxial VTOL that climbs to 100-200m, profiles the air with a four-sensor suite, and flies itself home.</description></item>
+<item><title>About</title><link>https://orydev.com/docs/about/</link><guid>https://orydev.com/docs/about/</guid><category>Notes</category><description>Engineer and scientist. CTO &amp; Co-Founder at TradesCove.</description></item>
+</channel>
+</rss>

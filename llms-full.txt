@@ -1,0 +1,542 @@
+# Orkun Yiğit Cengiz: Docs
+
+> Projects, research and journal entries by Orkun Yiğit Cengiz.
+
+---
+
+# Annotated Surrogate Retrieval for Polish Statutory Law
+
+Source: https://orydev.com/docs/asrpsl/
+Category: Research · 2026-09-01 · Research, Information Retrieval, Legal Tech
+Links: https://arxiv.org/abs/2608.30929, https://github.com/OryCore/Research/tree/master/Annotated%20Surrogate%20Retrieval%20for%20Polish%20Statutory%20Law, https://doi.org/10.48550/arXiv.2608.30929, https://www.researchgate.net/publication/413832839
+
+Three retrieval designs for Polish statutory law built on document surrogates, evaluated against fourteen baselines and four controls on 300 Polish bar exam questions over 82,508 articles.
+
+Given a legal question in Polish, the task is to find the one statutory article that governs it, out of 82,508 candidates. Not a set of plausible articles, the article, since the downstream generator is graded on what it puts at rank one.
+
+The core idea is document surrogates: instead of only matching a question against the raw statutory text, I attach language-model-generated annotations to each article at index time, a summary, a theme, a concept set, and a handful of hypothetical questions the article would answer, and retrieve against those alongside the text itself.
+
+---
+
+## Three designs, one frontier
+
+I built three systems that sit at different points on the cost-quality tradeoff:
+
+- **ASCR** matches against surrogate fields in two cascaded stages (act-level, then article-level), then reranks the top candidates with one listwise model call.
+- **ASCR-H** adds a dense retrieval branch fused into that cascade before reranking, which runs concurrently with the other calls so it costs no extra latency.
+- **DTF** drops both language-model stages entirely. Three retrievers (dense, lexical over the text, lexical over the surrogate questions) get fused with weighted reciprocal rank fusion, then re-scored with a deterministic prior that exploits the act named in the question. No model call before generation.
+
+Rank fusion across the three retrievers in DTF uses weighted reciprocal rank fusion:
+
+$$
+s_{\text{RRF}}(a) = \sum_i \frac{w_i}{k_0 + \text{rank}_{R_i}(a)}, \qquad k_0 = 20
+$$
+
+and lexical matching throughout the paper is BM25:
+
+$$
+\text{BM25}(q, x) = \sum_{t \in q} \text{idf}(t)\,\frac{f_{t,x}(k_1+1)}{f_{t,x} + k_1\left(1 - b + b\frac{|x|}{\overline{|x|}}\right)}
+$$
+
+with the standard defaults, $k_1 = 1.2$, $b = 0.75$.
+
+---
+
+## What actually happened
+
+Evaluated against fourteen baselines and four controls (oracle, closed-book, random, and a "correct act but random article" control) on 300 questions drawn from the 2024 and 2025 Polish bar exam, over paired McNemar tests:
+
+| Configuration              | Hit@1        | Hit@20       | Citation acc. | Median latency |
+| -------------------------- | ------------ | ------------ | ------------- | -------------- |
+| ASCR-H                     | 72.3% {blue} | 84.5%        | 67.3%         | 7.8 s {red}    |
+| DTF                        | 51.9%        | 86.0% {blue} | 70.3%         | 0.82 s {blue}  |
+| BM25 (raw)                 | 61.7%        | 79.2%        | 66.0%         | 0.73 s         |
+| Dense retrieval            | 52.3%        | 72.7%        | 61.7%         | 0.73 s         |
+| Oracle (ceiling)           | 100.0%       | 100.0%       | 70.3%         | —              |
+| Closed-book (no retrieval) | 0.0%         | 0.0%         | 47.0%         | 0.67 s         |
+
+ASCR-H wins at rank one by a wide margin, significant against every non-oracle configuration except one of its own ablations. That lead disappears by a cutoff of ten, and DTF overtakes on point estimate from twenty onward while running at about a ninth of the latency and less than half the cost.
+
+::: info title="Reranking is the whole story at rank one"
+Removing reranking alone drops Hit@1 from 72.3% to 44.7%, a 27.6-point swing and nearly three times the next largest effect. Query analysis, dense fusion and concept matching all help, but reranking is what orders the head of the list.
+:::
+
+::: warning title="Rank-one gains don't reach the generated answer"
+The most surprising result. ASCR-H leads every ranking metric, yet its citation accuracy (67.3%) is statistically indistinguishable from BM25 (66.0%) and DTF (70.3%, which matches the oracle ceiling). What counts is whether the right article is in the context at all, not where it ranks. Close but wrong is worse than nothing: the correct act with a random article from it scores 0.4% Hit@1 and 37.7% citation accuracy, nine points below no context, because a plausible wrong provision displaces answers the model already knew.
+:::
+
+## Three things that didn't work
+
+Lemmatisation, pseudo-relevance feedback, and query rewriting all failed to improve retrieval on this task, each for a different reason: exam questions already quote statutory language closely, so there's little surface-form mismatch to fix; feedback expansion widens the candidate pool but disorders the head, which is the only part that's scored; and rewriting adds a full model call and roughly a second of latency for no measurable gain.
+
+---
+
+## Reading it
+
+The benchmark, per-question outputs, and paired significance tests are public on GitHub. The paper itself is on arXiv.
+
+::: links
+
+- [Paper (arXiv)](https://arxiv.org/abs/2608.30929)
+- [Code, benchmark & results](https://github.com/OryCore/Research/tree/master/Annotated%20Surrogate%20Retrieval%20for%20Polish%20Statutory%20Law)
+- [ResearchGate](https://www.researchgate.net/publication/413832839_Annotated_Surrogate_Retrieval_for_Polish_Statutory_Law)
+- [DOI](https://doi.org/10.48550/arXiv.2608.30929)
+  :::
+
+---
+
+# Mootify
+
+Source: https://orydev.com/docs/mootify/
+Category: Projects · 2024-03-21 · Embedded, Mobile, Hardware
+
+A wearable messenger for couples. An ESP32-C3 watch with a 1.47-inch LCD, connected over BLE to an Ionic React app, that shows emoji feelings and short messages from your partner on your wrist.
+
+Mootify is a wrist-worn display for couples. One partner picks an emoji and an optional short message in a phone app, and a second or two later it appears on the other partner's watch. The watch is built around an ESP32-C3 with a 1.47-inch LCD and talks to the phone over BLE. The app is Ionic React.
+
+![Mootify on the wrist, showing a received emoji and message](img1.webp)
+
+Messages are one-way by design, with no replies and no chat thread. You just share how you feel at that moment!
+
+| Battery life           | Display                | Radio            | Stack                                    |
+| ---------------------- | ---------------------- | ---------------- | ---------------------------------------- |
+| ~72 h on a 70 mAh LiPo | 1.47" 172×320 ST7789V3 | BLE 5 (ESP32-C3) | Firmware, app, database, functions, push |
+
+---
+
+## Hardware
+
+I chose the **Seeed Studio XIAO ESP32-C3** because it integrates a USB-serial bridge and a LiPo charger, which removed two external ICs from a tight board. It also has native BLE 5, which covers the radio requirement.
+
+The display is a **1.47-inch IPS panel** with an ST7789V3 controller on SPI (172×320, 262K colours). Its rounded corners suit the wristband form factor. The battery is a **70 mAh LiPo**, the only cell that fit the enclosure.
+
+| Component | Choice             | Why                               |
+| --------- | ------------------ | --------------------------------- |
+| MCU       | XIAO ESP32-C3      | Onboard USB-serial + LiPo charger |
+| Display   | 1.47" ST7789V3 IPS | Rounded, SPI, fits the enclosure  |
+| Battery   | 70 mAh LiPo        | Only cell that fit the enclosure  |
+| Comms     | BLE (ESP32 native) | Low power, no infrastructure      |
+
+The display uses standard SPI, with one GPIO for the backlight and one for the button.
+
+| Signal    | GPIO | Notes                          |
+| --------- | ---- | ------------------------------ |
+| Button    | D0   | Wake / sleep, `INPUT_PULLUP`   |
+| Backlight | D1   | Must be held during deep sleep |
+| SPI MOSI  | D10  | LCD data                       |
+| SPI SCK   | D8   | LCD clock                      |
+| SPI CS    | D7   | LCD chip select                |
+| SPI DC    | D3   | Data / command select          |
+| SPI RST   | D2   | Hardware reset                 |
+
+---
+
+## Firmware
+
+The firmware is C++ on the Arduino-compatible ESP-IDF libraries. It handles BLE writes and renders to the display, and sleeps the rest of the time.
+
+`setup()` shuts down Wi-Fi first, since the radio can draw around 200 mA when active and is never needed. It then configures the GPIOs, registers the button as a deep-sleep wake source, and initialises the display and BLE.
+
+```cpp
+void setup() {
+  Serial.begin(115200);
+
+  // Release any GPIO hold state left over from before sleep
+  gpio_hold_dis((gpio_num_t)GFX_BL);
+
+  // Kill Wi-Fi completely: not just stopped, deinitialized
+  esp_wifi_stop();
+  esp_wifi_deinit();
+
+  pinMode(GFX_BL, OUTPUT);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+
+  // Button wakes the device from deep sleep when pulled low
+  esp_deep_sleep_enable_gpio_wakeup(
+    1 << BUTTON_PIN,
+    ESP_GPIO_WAKEUP_GPIO_LOW
+  );
+
+  initGFX();
+  initBLE();
+}
+```
+
+Calling `esp_wifi_deinit()` instead of only `esp_wifi_stop()` releases the transceiver from the power domain, which saves about 1 mA at idle. That is a meaningful share of the budget on a 70 mAh cell.
+
+### BLE server
+
+The watch advertises one GATT service with a single read/write characteristic. The app connects, writes the payload, and disconnects. There are no persistent connections or subscriptions. I kept the BLE surface small to limit the amount of code to test and maintain.
+
+```cpp
+void initBLE() {
+  BLEDevice::init("Mootify");
+
+  BLEServer  *pServer  = BLEDevice::createServer();
+  BLEService *pService = pServer->createService(SERVICE_UUID);
+
+  BLECharacteristic *pChar = pService->createCharacteristic(
+    CHARACTERISTIC_UUID,
+    BLECharacteristic::PROPERTY_READ |
+    BLECharacteristic::PROPERTY_WRITE
+  );
+
+  pChar->setCallbacks(new MyCallbacks());
+  pService->start();
+
+  BLEAdvertising *pAdv = BLEDevice::getAdvertising();
+  pAdv->addServiceUUID(SERVICE_UUID);
+  pAdv->start();
+}
+```
+
+### Payload format
+
+The app sends `{emojiIndex}&{message}`, for example `4&You're amazing!`. I used `&` as the delimiter because it cannot appear in an emoji index and is unlikely in a short message. Messages are capped at 20 characters, which keeps each payload small enough for a single write.
+
+```cpp
+class MyCallbacks : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *pCharacteristic) {
+    String value = pCharacteristic->getValue();
+
+    if (value.length() > 0) {
+      char receivedText[21] = { 0 };
+      memcpy(receivedText, value.c_str(), value.length());
+      receivedText[value.length()] = '\0';
+
+      // First token: emoji array index
+      char *splitText = strtok(receivedText, "&");
+      int   number    = atoi(splitText);
+      ind             = number;
+
+      // Second token: message string
+      splitText = strtok(NULL, "&");
+      if (splitText != NULL) {
+        strcpy(recText, splitText);
+      }
+    }
+  }
+};
+```
+
+`ind` is a global that selects the image from a flash array, and `recText` is the display buffer. The render loop picks up both on its next tick.
+
+### Rendering
+
+Emotion images are stored as 64×64 RGB565 arrays of `uint16_t`, about 8 KB each, and compiled into the binary. This avoids an SD card or filesystem entirely, and drawing is a directly from the flash.
+
+```cpp
+if (ind >= 0 && !isDrawn) {
+  isDrawn = true;
+
+  gfx->fillScreen(RGB565_BLACK);
+  gfx->setRotation(1);
+
+  // Image directly from flash
+  gfx->draw16bitRGBBitmap(128, IMG_Y,
+    images[ind], IMG_WIDTH, IMG_HEIGHT);
+
+  // Overlay the text below
+  gfx->setCursor(10, 172);
+  gfx->setTextColor(RGB565_WHITE);
+  gfx->setTextSize(2, 3, 0);
+  gfx->setRotation(2);
+  gfx->println(String(recText));
+}
+```
+
+The `isDrawn` flag prevents a redraw on every tick. It resets when the device goes to sleep, so each wake starts from a clean screen.
+
+---
+
+## Power management
+
+Runtime is battery capacity divided by average current:
+
+$$
+t_{\text{runtime}} = \frac{C_{\text{battery}}}{I_{\text{avg}}}
+$$
+
+With $C = 70\,\text{mAh}$ and a measured runtime of about 72 hours, the average draw works out to roughly 1 mA. That only holds if deep sleep current is genuinely low.
+
+```cpp
+void goToSleep() {
+  ind     = -1;
+  isDrawn = false;
+
+  gfx->fillScreen(RGB565_BLACK);
+  digitalWrite(GFX_BL, LOW);
+
+  // Hold the backlight pin low during deep sleep
+  // Without this it floats and the panel draws current anyway
+  gpio_hold_en((gpio_num_t)GFX_BL);
+
+  esp_deep_sleep_start();
+}
+```
+
+The watch sleeps after 30 seconds of inactivity or a 3-second button hold. The `gpio_hold_en` call locks the backlight pin's state through deep sleep. My first prototype measured **4 mA** in sleep instead of the expected **22 µA**, roughly 180 times higher, because the backlight pin was floating and partly powering the panel.
+
+:::note type=purple title="Debugging tip: floating GPIOs"
+If an ESP32 design shows unexpectedly high deep-sleep current, check every output GPIO that isn't explicitly held. A floating pin on an LCD backlight or LED driver is a common cause, and `gpio_hold_en` fixes it.
+:::
+
+---
+
+## Mobile app
+
+![The Mootify app: friend list, emoji carousel](img2.webp)
+
+The app uses **Ionic React with Capacitor**, which gives one codebase for iOS and Android, and TailwindCSS for styling.
+
+**Auth and friends.** Supabase handles authentication. On first login the app creates a profile with a short, readable ID that is easy to read out over a call. Partners add each other by entering that ID. Friendships are stored bidirectionally, so there is no accept step. I left it out because the app is meant for two people who already know each other.
+
+**Sending.** The user selects a friend, swipes through the emoji carousel, optionally types a message (20 characters, enforced in the UI), and taps **Send**.
+
+**Receiving.** The push opens the pending message in the app, which asks **"Display on Watch?"**. On confirmation, the Capacitor BLE plugin scans for the watch by service UUID, connects, writes the payload, and disconnects.
+
+```typescript
+import { BleClient } from "@capacitor-community/bluetooth-le";
+
+async function sendToWatch(emojiIndex: number, message: string) {
+  await BleClient.initialize();
+
+  const device = await BleClient.requestDevice({
+    services: [SERVICE_UUID],
+  });
+
+  await BleClient.connect(device.deviceId);
+
+  const payload = `${emojiIndex}&${message}`;
+  const encoded = new TextEncoder().encode(payload);
+
+  await BleClient.write(device.deviceId, SERVICE_UUID, CHARACTERISTIC_UUID, dataViewFromBuffer(encoded));
+
+  await BleClient.disconnect(device.deviceId);
+}
+```
+
+---
+
+## Results
+
+| Metric                             | Result  |
+| ---------------------------------- | ------- |
+| Battery life                       | 68–74 h |
+| Deep-sleep current                 | ~22 µA  |
+| Local latency (BLE scan to render) | ~400 ms |
+
+Of the 400 ms local latency, about 250 ms is BLE scan and connection setup, and the write and render take around 40 ms.
+
+The 22 µA deep-sleep figure sits above the ESP32-C3's rated 5 µA because the display driver and LDO add their own quiescent current.
+
+:::note type=warning title="Android BLE device ID caching"
+On Android, the Capacitor BLE plugin returns a device ID derived from a cached advertisement. When the Bluetooth cache is cleared, which Android does periodically, that ID changes and the app can no longer reconnect to a paired watch. The fix is a fallback scan by service UUID, which adds up to about 800 ms in the worst case. In hindsight, the UUID scan should have been the primary reconnection path from the start.
+:::
+
+---
+
+## Next steps
+
+The prototype runs on a XIAO breakout board. The next revision is a custom PCB designed in EasyEDA with:
+
+- An ESP32-C6 or a RISC-V variant for better BLE 5 support
+- A proper LDO rail with real decoupling capacitors
+- A 200 mAh LiPo battery
+- Vibration feedback
+
+Planned app features are a larger emotion library, message history, haptic patterns per emotion, a clock mode when no message is pending, and acknowledgement replies, where a button press on the watch sends a "❤️ received" back to the sender.
+
+---
+
+# Neurex AI
+
+Source: https://orydev.com/docs/neurex/
+Category: Projects · 2023-01-01 · Showcase, Signal Processing, Machine Learning, Finance
+Links: https://tradescove.com
+
+A five-stage math pipeline that reads price as a noisy signal instead of a prediction problem.
+
+There's no LLM anywhere in Neurex. It's a deterministic pipeline: reconstruct the signal, derive a few independent readings of it, compare against learned structure, filter, then let a small reinforcement-learning model decide whether to reject the setup. Most attempts at this ask a model to predict price, which is close to unlearnable.
+
+A price chart is a noisy signal, and cleaning up noisy signals is a solved problem in other fields. The human behavior that creates the noise (panic, hesitation, chasing a move) leaves structure behind, and structure is learnable even when the underlying event isn't predictable.
+
+---
+
+## The pipeline
+
+Raw price goes in at the top. Five stages, each narrowing the candidate set:
+
+1. **Reconstruct.** Rebuild the price as a zero-lag signal.
+2. **Derive.** Turn that signal into a few independent indicator series.
+3. **Compare.** Match those readings against learned structure with a custom KNN.
+4. **Filter.** Run the candidates through engineering and trading filters.
+5. **Decide.** A small reinforcement-learning model passes or rejects the setup.
+
+Stages 2 to 4 define a candidate zone where their readings overlap. Stage 5 is the only one that gets a vote on whether a signal actually fires.
+
+---
+
+## Why the distance metric matters
+
+Standard distance metrics impose a fixed geometry on the comparison. Euclidean distance treats every direction the same, which is fine for a static space but wrong for one where volatility itself is shifting underneath you.
+
+In general form, a weighted distance between two points $x, y \in \mathbb{R}^n$ is
+
+$$
+d(x, y) = \sqrt{\sum_{i=1}^{n} w_i(t) \, (x_i - y_i)^2}
+$$
+
+where the weights $w_i(t)$ are fixed in a standard KNN and time-varying here, adapting to the current volatility regime rather than to a static training-time snapshot. The actual weighting function is where the real work is, and that part isn't public.
+
+```python
+# illustrative only, not the real weighting function
+def adaptive_distance(x, y, regime_weights):
+    return sum(w * (xi - yi) ** 2 for xi, yi, w in zip(x, y, regime_weights)) ** 0.5
+```
+
+---
+
+## Filter stack
+
+Every stage gets a filter tuned to what it's actually looking at. Some of these come from trading (multi-EMA and similar), and some are borrowed from signal-processing disciplines that deal with much higher-stakes noise, aerospace telemetry and rocketry guidance being two of them. None of that is exotic on its own; the value is in how the stages are layered and handed off to each other.
+
+::: info title="Why borrow filters from aerospace"
+A rocket's guidance system can't afford to smooth a signal at the cost of delay, since delay is the one thing you can't get back mid-flight. That constraint (clean the signal without lagging behind it) turns out to map onto trading almost exactly, which is why some of the filter math is closer to a telemetry stack than to anything in a typical trading toolkit.
+:::
+
+---
+
+## Testing
+
+Two-phase validation: a historical backtest, then continuous live forward-testing over an extended period on selected pairs, with no post-hoc adjustment to signals once they've fired.
+
+| Metric      | Backtest  | Live forward test     |
+| ----------- | --------- | --------------------- |
+| Win rate    | >90%      | 87.98%                |
+| Sample size | 4000+     | 1000+                 |
+| Duration    | 84 months | 36 months, continuous |
+
+::: note color=yellow title=""
+Figures shown are internal, representative test results for illustrative purposes only. They reflect specific instruments, time periods and configurations, and are not a forecast or guarantee of future results. Past performance does not indicate future performance. Nothing on this page is financial advice, an offer, or a solicitation to trade. Trading carries risk of loss.
+:::
+
+---
+
+# Coaxial Aerial Vehicle
+
+Source: https://orydev.com/docs/aerodta/
+Category: Projects · 2021-03-01 · Aerospace, Embedded
+
+A fully autonomous coaxial VTOL that climbs to 100-200m, profiles the air with a four-sensor suite, and flies itself home.
+
+A small VTOL that climbs to 100 to 200 metres, hovers while it logs a handful of data readings, then flies itself back and lands.
+
+![AeroDTA on deployment, ground-station link established](img1.webp)
+
+---
+
+## Why two motors instead of four
+
+I used two brushless motors on a single vertical axis, one on top and one on the bottom, spinning in opposite directions.
+
+The torque each rotor puts on the frame works out to
+
+$$
+\boldsymbol{\tau}_{\text{airframe}} = \boldsymbol{\tau}_{\text{top}} + \boldsymbol{\tau}_{\text{bottom}} = k_\tau\left(\omega_{\text{top}}^2 - \omega_{\text{bottom}}^2\right)\hat{z}
+$$
+
+where $k_\tau$ is the motor's torque coefficient and $\omega$ is each rotor's speed. Because the two rotors spin opposite ways, that difference naturally trends toward zero. Yaw becomes a matter of speeding up one motor and slowing the other, instead of needing a separate control surface just for that. It also keeps the frame narrow.
+
+Fine trim and yaw correction come from four small PWM-actuated fins sitting in the airflow below the bottom rotor.
+
+---
+
+## Attitude and altitude control
+
+Roll, pitch, yaw, and climb rate each get their own PID loop running at 400 Hz. Roll and pitch drive the fins, yaw drives the differential motor speed, and climb rate drives common-mode motor speed (both motors moving together). In continuous form, one axis looks like:
+
+$$
+u(t) = K_p\, e(t) + K_i \int_0^t e(\sigma)\, d\sigma + K_d \frac{de(t)}{dt}
+$$
+
+and on the actual flight controller it's discretised into something like this:
+
+```c
+// Single-axis PID, called at 400 Hz per axis
+typedef struct {
+    float kp, ki, kd;
+    float integral;
+    float prev_error;
+    float integral_limit;
+} pid_axis_t;
+
+float pid_update(pid_axis_t *ax, float setpoint, float measured, float dt) {
+    float error = setpoint - measured;
+
+    ax->integral += error * dt;
+    ax->integral = clampf(ax->integral, -ax->integral_limit, ax->integral_limit);
+
+    float derivative = (error - ax->prev_error) / dt;
+    ax->prev_error = error;
+
+    return ax->kp * error + ax->ki * ax->integral + ax->kd * derivative;
+}
+```
+
+Altitude uses two loops instead of one. The outer loop reads barometer and GPS altitude (blended with a complementary filter) and outputs a target climb rate. The inner loop tracks that climb rate by adjusting common-mode motor speed. I split it this way because a single loop mapping altitude error straight to thrust tends to either overshoot or crawl near the target. Splitting it lets the inner loop react fast while the outer loop just decides where it should be heading.
+
+---
+
+## Communication
+
+A radio transmitter streams telemetry continuously to a ground station rather than waiting on requests, so a dropped packet just costs one sample instead of stalling the link. The base station app plots the profile live as it comes in and logs everything to a file for later.
+
+---
+
+## Airframe
+
+The frame uses a cross-braced lattice of 3D-printed composite parts, chosen for stiffness rather than pure minimum weight, since a flexing frame shows up as noise in the IMU, especially noise that lines up with rotor RPM. Four splayed landing legs give it a wide, stable base for uneven ground.
+
+---
+
+Built for atmospheric research, environmental monitoring, and testing out stabilization ideas in the field, something I plan to redo in the future.
+
+---
+
+# About
+
+Source: https://orydev.com/docs/about/
+Category: Notes
+
+Engineer and scientist. CTO & Co-Founder at TradesCove.
+
+## Work
+
+**CTO & Co-Founder at [TradesCove](https://tradescove.com)**: a research company focused on turning hard problems into simple, beautiful products.
+
+| Project                                 | What it is                                                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [Tradesful](https://tradesful.com)      | An all-in-one trading workspace with charts, AI tools like NeurexAI, no-code indicators and alerts, and live collaboration      |
+| [BriefCat](https://briefcat.pl)         | An AI legal assistant for Polish lawyers: answers with exact sources, drafts documents, updates itself every night              |
+| LumDX                                   | AI that reads CT, X-ray and MRI scans first, drafts the report, marks the findings and puts urgent cases at the top of the list |
+| [Inqora](https://app.inqora.live)       | Turns a team’s WhatsApp trade chats into a shared, always-current price book with alerts and a copilot                          |
+| [Neurex](https://neurex.tradescove.com) | AI trading indicators and real-time signals                                                                                     |
+| [Fixovio](https://app.fixovio.com)      | Diagnoses a car from its engine sound, then finds and books a verified workshop nearby                                          |
+| Cely                                    | A real-time, atom-by-atom simulation of whole living cells that runs on an ordinary graphics card                               |
+
+## Research & Education
+
+- **Electronics & Computer Engineering**, Politechnika Wrocławska, 2021 – 2026. Outstanding Academic Achievement Award.
+- [Annotated Surrogate Retrieval for Polish Statutory Law](https://arxiv.org/abs/2608.30929), arXiv preprint (cs.CL), 2026.
+
+## Outside work
+
+Motorcycles, skydiving, sports, genetic engineering, photography, amateur radio, radio astronomy and game development. I play piano, guitar and drums, and speak Polish, English, Turkish and Japanese.
+
+## Contact
+
+- [LinkedIn](https://www.linkedin.com/in/orkunyigitcengiz/)
+- [GitHub](https://github.com/OryCore)
+- [ResearchGate](https://www.researchgate.net/scientific-contributions/Orkun-Yigit-Cengiz-2367882007)
+- Email: through the contact section on [the home page](/).

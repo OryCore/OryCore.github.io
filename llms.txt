@@ -1,0 +1,50 @@
+# Orkun Yiğit Cengiz
+
+> Orkun Yiğit Cengiz is an engineer and scientist: CTO & Co-Founder at TradesCove, Electronics & Computer Engineering graduate of Politechnika Wrocławska, and author of research on legal information retrieval.
+
+## About
+
+- Role: CTO & Co-Founder at [TradesCove](https://tradescove.com). A research company turning hard problems into simple, beautiful products.
+- Education: Electronics & Computer Engineering, Politechnika Wrocławska (2021 – 2026). Outstanding Academic Achievement Award.
+- Paper: [Annotated Surrogate Retrieval for Polish Statutory Law](https://arxiv.org/abs/2608.30929), arXiv preprint · cs.CL, 2026.
+
+## Projects
+
+- [Tradesful](https://tradesful.com): All-in-one trading workspace with AI tools.
+- [BriefCat](https://briefcat.pl): AI legal assistant for all of Polish law.
+- LumDX: Reads medical scans and drafts the report.
+- [Inqora](https://app.inqora.live): WhatsApp trade chats as a live price book.
+- [Neurex](https://neurex.tradescove.com) (by TradesCove): AI trading indicators and real-time signals.
+- [Fixovio](https://app.fixovio.com): Hears car faults and books a workshop.
+- Cely: Whole living cells simulated atom by atom.
+
+## Hobbies
+
+Motorcycles, Skydiving, Sports & athletics, Genetic engineering, Photography, Amateur radio, Radio astronomy, Game development
+
+## Languages
+
+Polish, English, Turkish, Japanese
+
+## Music
+
+Piano, Guitar, Drums
+
+## Links
+
+- [LinkedIn](https://www.linkedin.com/in/orkunyigitcengiz/)
+- [GitHub](https://github.com/OryCore)
+- [ResearchGate](https://www.researchgate.net/scientific-contributions/Orkun-Yigit-Cengiz-2367882007)
+- [TradesCove](https://tradescove.com)
+
+## Docs
+
+- [Annotated Surrogate Retrieval for Polish Statutory Law](https://orydev.com/docs/asrpsl/index.md): Research, 2026-09-01. Three retrieval designs for Polish statutory law built on document surrogates, evaluated against fourteen baselines and four controls on 300 Polish bar exam questions over 82,508 articles.
+- [Mootify](https://orydev.com/docs/mootify/index.md): Projects, 2024-03-21. A wearable messenger for couples. An ESP32-C3 watch with a 1.47-inch LCD, connected over BLE to an Ionic React app, that shows emoji feelings and short messages from your partner on your wrist.
+- [Neurex AI](https://orydev.com/docs/neurex/index.md): Projects, 2023-01-01. A five-stage math pipeline that reads price as a noisy signal instead of a prediction problem.
+- [Coaxial Aerial Vehicle](https://orydev.com/docs/aerodta/index.md): Projects, 2021-03-01. A fully autonomous coaxial VTOL that climbs to 100-200m, profiles the air with a four-sensor suite, and flies itself home.
+- [About](https://orydev.com/docs/about/index.md): Notes. Engineer and scientist. CTO & Co-Founder at TradesCove.
+
+## Optional
+
+- [Every post in full](https://orydev.com/llms-full.txt): all of the above as one Markdown file.
